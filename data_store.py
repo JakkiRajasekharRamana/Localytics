@@ -1,4 +1,4 @@
-"""Shared local evidence storage for the web app and packaged Python clients."""
+"""Local evidence storage (data/areas.sqlite) shared by the API and the build scripts."""
 
 import json
 import sqlite3
@@ -18,13 +18,16 @@ class AreaRepository:
         self.database = Path(database)
         self._datasets = {}
 
+    def _read_only(self):
+        return sqlite3.connect(self.database.resolve().as_uri() + "?mode=ro", uri=True)
+
     def dataset(self, include_gurugram=False):
         """(cells, manifest). Delhi's cells only unless Gurugram's (GG43_* rows, added later) are asked for: the web site, the
         clustering and the evaluation reports were all made on Delhi alone and keep seeing exactly that."""
         include = bool(include_gurugram)
         if include not in self._datasets:
             query = "SELECT payload FROM cells" + ("" if include else " WHERE substr(id, 1, 5) <> 'GG43_'") + " ORDER BY id"
-            with sqlite3.connect(self.database.resolve().as_uri() + "?mode=ro", uri=True) as db:
+            with self._read_only() as db:
                 manifest = json.loads(
                     db.execute("SELECT value FROM metadata WHERE key=?", ("manifest",)).fetchone()[
                         0
@@ -52,7 +55,7 @@ class AreaRepository:
         if not self.database.exists():
             return [], None
         query = json.dumps([state.casefold(), city.casefold()])
-        with sqlite3.connect(self.database) as db:
+        with self._read_only() as db:
             row = db.execute(
                 "SELECT payload,fetched_at FROM air_cache WHERE query=?", (query,)
             ).fetchone()
@@ -83,6 +86,33 @@ class AreaRepository:
                     seen.add(key)
         return records, latest
 
+    def air_searches(self):
+        """Every cached air-quality search, newest first: [(state, city, fetched_at, record_count)].
+        state and city are stored casefolded; city is "" for a whole-state search."""
+        if not self.database.exists():
+            return []
+        with self._read_only() as db:
+            rows = db.execute(
+                "SELECT query, fetched_at, json_array_length(payload) FROM air_cache"
+                " ORDER BY fetched_at DESC"
+            ).fetchall()
+        return [(*json.loads(query), stamp, count) for query, stamp, count in rows]
+
+    def air_snapshot(self, regions):
+        """All cached readings whose state is in regions (casefolded), oldest search first, and the
+        newest fetch time among them: (rows, fetched_at or None)."""
+        if not self.database.exists():
+            return [], None
+        rows, fetched = [], []
+        with self._read_only() as db:
+            for query, stamp, payload in db.execute(
+                "SELECT query, fetched_at, payload FROM air_cache ORDER BY fetched_at"
+            ):
+                if json.loads(query)[0] in regions:
+                    rows += json.loads(payload)
+                    fetched.append(stamp)
+        return rows, (max(fetched) if fetched else None)
+
     def read_report(self, name):
         if Path(name).name != name:
             raise ValueError("Report name must be a filename.")
@@ -111,3 +141,11 @@ def air_records():
 
 def read_report(name):
     return _repository(DB).read_report(name)
+
+
+def query_air(state, city):
+    return _repository(DB).query_air(state, city)
+
+
+def air_searches():
+    return _repository(DB).air_searches()

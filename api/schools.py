@@ -1,6 +1,6 @@
 """School context for one point on the map: the UDISE+ profile of its pincode (Delhi only) and the nearest named schools mapped in OpenStreetMap.
 
-Used by the data service's /api/localytics/schools. The profile is a description of the schools in a postal area, never a score or a catchment:
+Used by the API's /api/localytics/schools. The profile is a description of the schools in a postal area, never a score or a catchment:
 the source data (UDISE+ 2024-25, Ministry of Education, via OpenCity) has no school names or locations, only pincodes. The nearby list comes
 from the OpenStreetMap facilities already stored in the Localytics area database, so it works in Gurugram too.
 """

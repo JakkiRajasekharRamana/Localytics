@@ -3,7 +3,7 @@
 The language model never searches or invents numbers. It only turns what the user says into a brief (budget, BHK,
 workplace...). This module runs that brief over the real Delhi + Gurugram data (web/public/data/ncr.json) and returns
 areas with measured numbers. The hard filters here mirror web/src/filters.js (matchSociety), so the count shown in the
-chat equals the count the map's filter panel shows. integration/test_advisor.py checks that against the real JS.
+chat equals the count the map's filter panel shows. tests/test_advisor.py checks that against the real JS.
 """
 
 import json

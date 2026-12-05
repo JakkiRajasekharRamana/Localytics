@@ -17,7 +17,7 @@ import time
 import uuid
 from pathlib import Path
 
-import advisor
+from api import advisor
 
 ANTHROPIC_MODEL = os.environ.get("ADVISOR_MODEL", "claude-opus-5-5")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")  # gemini-2.5-* is closed to new accounts; others are tried if this one is gone or busy
