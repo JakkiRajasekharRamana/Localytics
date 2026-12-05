@@ -1,5 +1,6 @@
 import './neighbourhoods.css';
 import { schoolsSection } from './schools.js';
+import { exportCsvUrl } from './area-export.js';
 
 const byId = (id) => document.getElementById(id);
 const explorer = byId('neighbourhoods');
@@ -99,7 +100,7 @@ function mountMap() {
     'line-width': ['case', ['boolean', ['get', 'selected'], false], 3, 0.5],
   } }, before);
   map.on('click', 'area-fill', ({ features, point }) => {
-    const propertyLayers = ['bld', 'site-fill', 'glow'].filter((id) => map.getLayer(id));
+    const propertyLayers = ['bld', 'site-fill', 'glow', 'tool-air-dots', 'tool-tr-dots'].filter((id) => map.getLayer(id));
     if (propertyLayers.length && map.queryRenderedFeatures(point, { layers: propertyLayers }).length) return;
     showArea(features[0].properties.area);
   });
@@ -169,7 +170,12 @@ async function showArea(id, focus = false) {
       comparison.set(id, row);
       renderComparison();
     };
-    details.append(compare, element('h4', 'Factor scores and contributions'));
+    const transport = element('button', 'Transport from here');
+    transport.className = 'ghost';
+    transport.onclick = () => document.dispatchEvent(new CustomEvent('localytics:open-tool', {
+      detail: { tab: 'transport', point: { lat: row.lat, lon: row.lon, label: row.label } } }));
+    document.dispatchEvent(new CustomEvent('localytics:area-selected', { detail: { id, label: row.label, lat: row.lat, lon: row.lon } }));
+    details.append(compare, ' ', transport, element('h4', 'Factor scores and contributions'));
     for (const [key, label] of Object.entries(factors)) {
       const score = row.scores[key];
       const contribution = row.contributions[key];
@@ -234,17 +240,15 @@ async function rank() {
   }
 }
 
+// The server's CSV: every cell with all factor scores and PM2.5, ranked with the same preferences as the list above.
 byId('area-export').onclick = () => {
-  const header = 'Area ID,Area,Suitability,Rank';
-  let position = 0;
-  const csv = areas.map((row) => [row.id, row.label, row.score ?? '', row.score == null ? '' : ++position]
-    .map((value) => '"' + String(value).replaceAll('"', '""') + '"').join(','));
-  const url = URL.createObjectURL(new Blob([header, '\n', csv.join('\n')], { type: 'text/csv' }));
+  if (!active) return;
   const link = document.createElement('a');
-  link.href = url;
-  link.download = 'localytics-area-scores.csv';
+  link.href = exportCsvUrl(active);
+  link.download = 'localytics_areas.csv';
+  document.body.append(link);
   link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  link.remove();
 };
 
 byId('area-layer').onchange = drawGrid;
