@@ -1,6 +1,7 @@
 import './neighbourhoods.css';
 import { schoolsSection } from './schools.js';
 import { exportCsvUrl } from './area-export.js';
+import { formatStamp } from './air-explorer.js';
 
 const byId = (id) => document.getElementById(id);
 const explorer = byId('neighbourhoods');
@@ -221,7 +222,7 @@ async function rank() {
     renderComparison();
     const ranked = areas.filter((row) => row.score != null);
     status.textContent = ranked.length + ' of ' + areas.length + ' cells ranked'
-      + (result.air_fetched ? ' · Cached air observations fetched ' + result.air_fetched : '');
+      + (result.air_fetched ? ' · Air readings fetched ' + formatStamp(result.air_fetched) : '');
     const shortlist = byId('area-shortlist');
     shortlist.replaceChildren();
     for (const row of ranked.slice(0, 10)) {

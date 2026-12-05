@@ -7,7 +7,13 @@
 #neighbourhoods label { display: block; margin-block: 10px; }
 #neighbourhoods output { float: right; color: var(--accent); }
 #neighbourhoods input[type=range] { display: block; width: 100%; accent-color: var(--accent); }
-#neighbourhoods input[type=number] { display: block; width: 100%; }
+#neighbourhoods input[type=number], #neighbourhoods input[type=text], #neighbourhoods input:not([type]), #neighbourhoods select {
+  display: block; width: 100%; margin-top: 4px; padding: 6px 8px; border-radius: 8px;
+  border: 1px solid var(--chip-line); background: var(--chip); color: var(--text); font-size: 13px;
+}
+#neighbourhoods select { display: inline-block; width: auto; }
+#neighbourhoods select option { background: var(--glass-strong); color: var(--text); }
+#neighbourhoods input:focus-visible, #neighbourhoods select:focus-visible { outline: 1px solid var(--accent); border-color: var(--accent); }
 #neighbourhoods summary, #neighbourhood-evidence summary { cursor: pointer; }
 #neighbourhoods p, #neighbourhood-evidence p { font-size: 13px; margin-block: 8px; overflow-wrap: anywhere; }
 #area-shortlist { padding-left: 20px; }
