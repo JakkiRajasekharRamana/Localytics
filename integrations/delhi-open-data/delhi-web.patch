@@ -1,8 +1,8 @@
 diff --git a/integration/localytics_api.py b/integration/localytics_api.py
-index 5149d85..a74324d 100644
+index 5149d85..656d134 100644
 --- a/integration/localytics_api.py
 +++ b/integration/localytics_api.py
-@@ -2,17 +2,27 @@
+@@ -2,35 +2,147 @@
  
  import argparse
  import json
@@ -32,7 +32,8 @@ index 5149d85..a74324d 100644
      sys.path.insert(0, str(args.localytics.resolve()))
  
      from areas import evaluate
-@@ -20,17 +30,117 @@ def main():
+     from config import FACTORS
++    from geography import coordinates
      from native_app.service import LocalyticsService, Selection
      from preferences import preferences
  
@@ -63,6 +64,7 @@ index 5149d85..a74324d 100644
 +    service.apply(service.selection)
 +
 +    import advisor
++    import schools
 +    from advisor_chat import Advisor, ChatError
 +
 +    chat = Advisor(args.localytics)
@@ -152,16 +154,23 @@ index 5149d85..a74324d 100644
                  body = {
                      "factors": FACTORS,
                      "grid": {
-@@ -65,6 +175,8 @@ def main():
+@@ -65,6 +177,15 @@ def main():
                          body = evaluate(cell, *preferences_arguments(values))
                      except ValueError as exc:
                          status, body = 400, {"error": str(exc)}
++            elif url.path == "/api/localytics/schools":
++                try:
++                    values = dict(parse_qsl(url.query))
++                    lat, lon = coordinates(values["lat"], values["lon"])
++                    body = schools.lookup(database, lat, lon)  # the pincode's UDISE+ profile (Delhi only) and the nearest named schools
++                except (KeyError, ValueError):
++                    status, body = 400, {"error": "Send lat and lon."}
 +            elif static_roots and not url.path.startswith("/api/"):
 +                return self.static(url.path)
              else:
                  status, body = 404, {"error": "Unknown endpoint."}
              payload = json.dumps(body, default=str).encode()
-@@ -75,7 +187,7 @@ def main():
+@@ -75,7 +196,7 @@ def main():
              self.end_headers()
              self.wfile.write(payload)
  
@@ -341,19 +350,21 @@ index 096c137..d363a92 100644
      if (p && floor && p.value < floor) return 'no';
    }
 diff --git a/web/src/main.js b/web/src/main.js
-index bc4e8af..18c507f 100644
+index bc4e8af..d06b402 100644
 --- a/web/src/main.js
 +++ b/web/src/main.js
-@@ -1,6 +1,8 @@
+@@ -1,7 +1,10 @@
  import './style.css';
  import maplibregl from 'maplibre-gl';
  import { addBaseLayers, addSocietyLayers, BASE_MODES, createMap, OVERVIEW, setBaseMode, setHighlights, setSelected, setStates, startPulse } from './map.js';
 +import { airLegend, setAirMode } from './airlayer.js';
 +import { initAdvisor } from './advisor.js';
  import { searchSocieties } from './search.js';
++import { schoolsSection } from './schools.js';
  import { createFeed } from './feed.js';
  import { AMENITY_KEYS, DEFAULT_CRITERIA, NEAR, RANK, feetLabel, formatINR, matchSociety, matchUnit, priceFor, roomPasses } from './filters.js';
-@@ -33,14 +35,27 @@ let data, byId, map, feed, selected = null, states = new Map(), tourTimer = null
+ 
+@@ -33,14 +36,27 @@ let data, byId, map, feed, selected = null, states = new Map(), tourTimer = null
  let myList = [], allAmenities = [];
  const highlights = { glow: true, bounds: true, labels: true, ...store.get('ff-highlights', {}) };
  
@@ -382,7 +393,7 @@ index bc4e8af..18c507f 100644
    OVERVIEW.center = city.city.center;
    OVERVIEW.zoom = city.city.zoom || OVERVIEW.zoom;
    byId = new Map(city.societies.map((s) => [s.id, s]));
-@@ -53,17 +68,28 @@ async function boot() {
+@@ -53,17 +69,28 @@ async function boot() {
  
    myList = params.get('list') ? params.get('list').split(',').filter((id) => byId.has(id)) : store.get(`ff-list-${cityId}`, []).filter((id) => byId.has(id));
    const c = city.counts, m = city.price_model || {}, rated = city.societies.filter((s) => s.rating).length;
@@ -413,7 +424,7 @@ index bc4e8af..18c507f 100644
    buildOnboarding();
    buildMobile();
    hintTilt();
-@@ -78,11 +104,12 @@ async function boot() {
+@@ -78,11 +105,12 @@ async function boot() {
      return;
    }
    const points = { type: 'FeatureCollection', features: city.societies.map((s) => ({
@@ -427,7 +438,7 @@ index bc4e8af..18c507f 100644
      setHighlights(map, highlights);
      startPulse(map);
      // any hand on the map stops a running tour
-@@ -168,7 +195,7 @@ function useCriteria(c) {
+@@ -168,7 +196,7 @@ function useCriteria(c) {
  }
  
  let redrawFilters = () => {};
@@ -436,7 +447,7 @@ index bc4e8af..18c507f 100644
  function buildFilters() {
    const amenList = () => {
      const q = $('amen-q').value.toLowerCase();
-@@ -182,10 +209,12 @@ function buildFilters() {
+@@ -182,10 +210,12 @@ function buildFilters() {
    };
    sizeSlider = dualRange($('f-size'), { min: 0, max: 8000, step: 50, fmt: (v, end) => (end === 'hi' && v >= 8000 ? 'Any' : `${v.toLocaleString()} sq ft · ${Math.round(v / 9)} gaj`),
      onChange: (a, b) => { crit.minSqft = a; crit.maxSqft = b >= 8000 ? null : b; labels(); applyFilters(); } });
@@ -453,7 +464,7 @@ index bc4e8af..18c507f 100644
      labels(); applyFilters();
    } });
    redrawFilters = () => {
-@@ -198,7 +227,7 @@ function buildFilters() {
+@@ -198,7 +228,7 @@ function buildFilters() {
        ...custom.map((k) => chip(`${esc(allAmenities.find((a) => a.name.toLowerCase() === k.slice(2))?.name || k.slice(2))} ×`, true, () => { toggle(crit.amenities, k); redrawFilters(); applyFilters(); })),
        chip($('amen-more').hidden ? `More (${allAmenities.length})` : 'Fewer', false, () => { $('amen-more').hidden = !$('amen-more').hidden; redrawFilters(); if (!$('amen-more').hidden) { amenList(); $('amen-q').focus(); } }, 'chip more-chip'));
      $('f-near').replaceChildren(...Object.entries(NEAR).map(([k, n]) => chip(`${n.label} <small>${n.m >= 1000 ? n.m / 1000 + ' km' : n.m + ' m'}</small>`, crit.near.includes(k), () => { toggle(crit.near, k); redrawFilters(); applyFilters(); })));
@@ -462,7 +473,7 @@ index bc4e8af..18c507f 100644
      document.querySelectorAll('#f-room-mode button').forEach((b) => b.classList.toggle('on', b.dataset.r === roomMode));
      document.querySelectorAll('#f-area-unit button').forEach((b) => b.classList.toggle('on', b.dataset.u === areaUnit));
      $('f-area').hidden = roomMode !== 'area';
-@@ -207,10 +236,10 @@ function buildFilters() {
+@@ -207,10 +237,10 @@ function buildFilters() {
      $('f-est').checked = crit.estimates !== false;
      if (crit.roomArea) $('f-area-range').value = crit.roomArea / 9;
      sizeSlider.set(crit.minSqft || 0, crit.maxSqft ?? 8000);
@@ -477,7 +488,7 @@ index bc4e8af..18c507f 100644
      $('f-ready').checked = crit.ready;
      $('f-only').checked = !!crit.only;
      if (!$('amen-more').hidden) amenList();
-@@ -225,14 +254,13 @@ function buildFilters() {
+@@ -225,14 +255,13 @@ function buildFilters() {
    function labels() {
      const range = (a, b, f) => (a && b ? `${f(a)} to ${f(b)}` : a ? `from ${f(a)}` : b ? `up to ${f(b)}` : 'Any');
      $('v-size').textContent = range(crit.minSqft, crit.maxSqft, (v) => `${v.toLocaleString()} sq ft`);
@@ -495,7 +506,7 @@ index bc4e8af..18c507f 100644
    document.querySelectorAll('#f-room-mode button').forEach((b) => (b.onclick = () => { roomMode = b.dataset.r; redrawFilters(); readRoom(); }));
    document.querySelectorAll('#f-area-unit button').forEach((b) => (b.onclick = () => { areaUnit = b.dataset.u; redrawFilters(); }));
    $('f-area-range').oninput = readRoom;
-@@ -275,7 +303,7 @@ function applyFilters(wave = false) {
+@@ -275,7 +304,7 @@ function applyFilters(wave = false) {
  const dist = (s, c) => (s.lng - c[0]) ** 2 + (s.lat - c[1]) ** 2;
  
  function sorted(list) {
@@ -504,7 +515,7 @@ index bc4e8af..18c507f 100644
    const by = {
      best: (a, b) => RANK[states.get(b.id)] - RANK[states.get(a.id)] || b.verified - a.verified || (b.score || 0) - (a.score || 0),
      score: (a, b) => (b.score || 0) - (a.score || 0),
-@@ -299,6 +327,8 @@ function renderResults() {
+@@ -299,6 +328,8 @@ function renderResults() {
    const bits = [];
    if (rooms) bits.push(`${counts.match} verified`, `${counts.likely} likely`, `${counts.probable} probably fit`);
    if (counts.unknown) bits.push(`${counts.unknown.toLocaleString()} not checked yet`);
@@ -513,7 +524,7 @@ index bc4e8af..18c507f 100644
    $('count-sub').textContent = bits.join(' · ');
    $('v-list').textContent = myList.length ? `${myList.length} saved` : 'empty';
    const groups = rooms
-@@ -322,8 +352,11 @@ function renderResults() {
+@@ -322,8 +353,11 @@ function renderResults() {
  function resultItem(s) {
    const li = document.createElement('li');
    const st = states.get(s.id);
@@ -527,7 +538,7 @@ index bc4e8af..18c507f 100644
    const how = s.verified ? ' · checked by hand' : s.ai_read ? ' · AI-read plans' : '';
    li.innerHTML = `<span class="nm">${myList.includes(s.id) ? '★ ' : ''}${esc(s.name)}<small>${esc(s.locality || '')}${how}</small></span>
      <span class="tag ${st}">${money}${s.score != null ? `<small>score ${s.score}</small>` : ''}</span>`;
-@@ -365,6 +398,11 @@ function closeCard() {
+@@ -365,6 +399,11 @@ function closeCard() {
    feed?.ambient();
  }
  
@@ -539,7 +550,7 @@ index bc4e8af..18c507f 100644
  const metres = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m / 10) * 10} m`);
  
  function renderCard(s) {
-@@ -379,17 +417,18 @@ function renderCard(s) {
+@@ -379,17 +418,18 @@ function renderCard(s) {
        ? u.bedrooms.map((r) => `<span class="${bad(r) ? 'fail' : ''}">${feetLabel(r[0])} × ${feetLabel(r[1])}</span>`).join(', ') + (u.rooms_complete ? '' : ' <span class="fine">(not all rooms read)</span>')
          + (u.confidence === 'ocr' ? ` <span class="fine">(read from the plan by ${esc(u.checked_by || 'OCR')})</span>` : '')
        : u.est_short ? `<span class="fine">plans not read · estimated at least ${feetLabel(u.est_short)} wide, ~${u.est_area} sq ft</span>` : '<span class="fine">room sizes not read yet</span>';
@@ -561,7 +572,7 @@ index bc4e8af..18c507f 100644
    const d = details?.[s.id];
    const want = new Set(crit.amenities.flatMap((k) => AMENITY_KEYS[k] || [k.slice(2)]));
    const facts = Object.entries(s.amen_facts || {}).map(([k, f]) => `<span class="hit">${esc(AMEN_LABELS[k] || k)}: ${esc(f.value)} (<a href="${esc(f.source)}" target="_blank" rel="noopener">p.${esc(f.page)}</a>)</span>`).join('');
-@@ -397,11 +436,14 @@ function renderCard(s) {
+@@ -397,11 +437,14 @@ function renderCard(s) {
    const plans = Object.entries(s.plan_links || {}).map(([b, urls]) => urls.slice(0, 2).map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">${b} BHK plan${urls.length > 1 ? ' ' + (i + 1) : ''}</a>`).join(' ')).join(' ');
    const issue = `${REPO}/issues/new?title=${encodeURIComponent('Research: ' + s.name)}&body=${encodeURIComponent(`Please verify room sizes and amenities for ${s.name} (${s.locality || ''}).\n\nPortal page: ${s.url}\n${s.brochure_url ? 'Brochure: ' + s.brochure_url : ''}`)}`;
    const facts2 = [s.towers && `${s.towers} towers`, s.units && `${Number(s.units).toLocaleString()} units`, s.acres && `${s.acres} acres`, s.status, s.possession && `possession ${s.possession}`].filter(Boolean).join(' · ');
@@ -577,7 +588,7 @@ index bc4e8af..18c507f 100644
    const near = s.nearby || {};
    const nearRows = [['park', 'Park'], ['metro', 'Metro'], ['rail', 'Rail station'], ['school', 'School'], ['hospital', 'Hospital'], ['shopping', 'Mall or supermarket']]
      .filter(([k]) => near[k]).map(([k, l]) => `<div><span>${l}</span><b>${metres(near[k].m)}</b><small>${esc(near[k].name || '')}${near[k].n > 1 ? ` · ${near[k].n} within 1 km` : ''}</small></div>`).join('');
-@@ -418,16 +460,17 @@ function renderCard(s) {
+@@ -418,30 +461,33 @@ function renderCard(s) {
      </div>
      ${photos}
      <h2>${esc(s.name)}</h2>
@@ -596,9 +607,10 @@ index bc4e8af..18c507f 100644
      ${unitRows ? `<table><tr><th>Unit</th><th>Bedrooms</th><th></th><th>Source</th></tr>${unitRows}</table>` : '<div class="fine">No unit types listed.</div>'}
 +    ${airBlock}
      ${nearRows ? `<h4>Nearby</h4><div class="near">${nearRows}</div>` : ''}
++    <div id="card-schools"></div>
      ${ratingBars ? `<h4>What residents rate</h4>${ratingBars}` : ''}${reviews}
      ${facts || amen ? `<h4>Amenities (${s.amenities.length})</h4><div class="amen">${facts}${amen}</div>` : ''}
-@@ -435,12 +478,12 @@ function renderCard(s) {
+     ${about}
      <div class="links">
        <a class="btnlink" href="${esc(s.gmaps)}" target="_blank" rel="noopener">Google Maps and reviews</a>
        <a class="btnlink" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}" target="_blank" rel="noopener">Directions</a>
@@ -612,9 +624,11 @@ index bc4e8af..18c507f 100644
 -    <div class="fine">${s.rera_id ? 'RERA ' + esc(s.rera_id) + ' · ' : ''}${s.shape === 'osm' ? 'Buildings from OpenStreetMap' : s.shape === 'osm-site' ? 'Boundary from OpenStreetMap, towers drawn approximately' : 'Approximate shape: towers drawn from the listed tower count'}</div>`;
 +    <div class="fine">${s.rera_id ? 'RERA ' + esc(s.rera_id) + ' · ' : ''}${s.shape_note ? esc(s.shape_note) : s.shape === 'osm' ? 'Buildings from OpenStreetMap' : s.shape === 'osm-site' ? 'Boundary from OpenStreetMap, towers drawn approximately' : 'Approximate shape: towers drawn from the listed tower count'}</div>`;
    $('card').hidden = false;
++  $('card-schools').append(schoolsSection(s.lat, s.lng));
    $('c-close').onclick = () => { stopTour(); closeCard(); };
    $('c-star').onclick = () => { toggle(myList, s.id); saveList(); renderCard(s); renderResults(); };
-@@ -541,11 +584,12 @@ function toast(msg) {
+   if (!details) loadDetails().then(() => { if (selected === s.id) renderCard(s); });
+@@ -541,11 +587,12 @@ function toast(msg) {
  
  // ---------- CSV export of the current results ----------
  function exportResults() {
@@ -630,7 +644,7 @@ index bc4e8af..18c507f 100644
        s.nearby?.park?.m, s.nearby?.metro?.m, s.url, s.gmaps, `${location.origin}/?city=${cityId}&open=${s.id}`];
    });
    const blob = new Blob([[cols, ...rows].map((r) => r.map(q).join(',')).join('\n')], { type: 'text/csv' });
-@@ -563,6 +607,7 @@ function setBase(mode) {
+@@ -563,6 +610,7 @@ function setBase(mode) {
    baseMode = mode;
    document.body.dataset.base = mode;
    if (map?.getLayer?.('st-bg')) setBaseMode(map, mode);
@@ -638,7 +652,7 @@ index bc4e8af..18c507f 100644
    document.querySelectorAll('#layers button[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
    $('btn-theme').innerHTML = mode === 'light' ? MOON : SUN;
    $('btn-theme').title = mode === 'light' ? 'Dark mode' : 'Light mode';
-@@ -571,7 +616,31 @@ function setBase(mode) {
+@@ -571,7 +619,31 @@ function setBase(mode) {
    history.replaceState(null, '', q.toString() ? `?${q}` : location.pathname);
  }
  
@@ -670,7 +684,7 @@ index bc4e8af..18c507f 100644
    $('ctl-in').onclick = () => map?.zoomIn();
    $('ctl-out').onclick = () => map?.zoomOut();
    $('ctl-tilt').onclick = () => { is3d = !is3d; $('ctl-tilt').textContent = is3d ? '2D' : '3D'; map?.easeTo({ pitch: is3d ? 50 : 0, bearing: 0, duration: 800 }); };
-@@ -608,10 +677,11 @@ function buildOnboarding() {
+@@ -608,10 +680,11 @@ function buildOnboarding() {
      ['How to read the map', '<span class="lg match"></span> Verified: every bedroom read from builder plans and passes.<br><span class="lg likely"></span> Likely: the rooms read so far pass.<br><span class="lg probable"></span> Probably fits: plans not read yet, estimated from unit size.<br><span class="lg unknown"></span> Not checked yet: no room data, so neither pass nor fail.'],
      ['Open a society, keep a list', 'Click any building for prices, bedrooms, ratings and the research behind every number. Star the ones you like, or paste a list of names you already have. Export your results as a CSV any time.'],
    ];
@@ -697,10 +711,16 @@ index 6de33aa..8ba3dbc 100644
      bearing: 0,
      maxPitch: 70,
 diff --git a/web/src/neighbourhoods.js b/web/src/neighbourhoods.js
-index c1b2250..d130242 100644
+index c1b2250..6cd8e2d 100644
 --- a/web/src/neighbourhoods.js
 +++ b/web/src/neighbourhoods.js
-@@ -81,8 +81,8 @@ function drawGrid() {
+@@ -1,4 +1,5 @@
+ import './neighbourhoods.css';
++import { schoolsSection } from './schools.js';
+ 
+ const byId = (id) => document.getElementById(id);
+ const explorer = byId('neighbourhoods');
+@@ -81,8 +82,8 @@ function drawGrid() {
    map.setPaintProperty('area-fill', 'fill-color', colors[layer]);
    byId('area-legend').textContent = {
      score: 'Green ≥70 · Gold 40–69 · Red <40 · Grey unranked',
@@ -711,7 +731,7 @@ index c1b2250..d130242 100644
    }[layer];
  }
  
-@@ -120,7 +120,7 @@ document.addEventListener('flat-finder-map-ready', () => {
+@@ -120,7 +121,7 @@ document.addEventListener('flat-finder-map-ready', () => {
  });
  
  byId('area-zoom').onclick = () => {
@@ -720,7 +740,15 @@ index c1b2250..d130242 100644
  };
  
  const fmt = (value, suffix = '') => value == null ? 'Unavailable' : String(value) + suffix;
-@@ -257,7 +257,7 @@ explorer.addEventListener('toggle', async () => {
+@@ -183,6 +184,7 @@ async function showArea(id, focus = false) {
+       details.append(element('p', (names[key] ?? key) + ' · ' + (entry.coverage
+         ? entry.count + ' mapped · nearest ' + fmt(entry.nearest_km, ' km') : 'Incomplete coverage')));
+     }
++    details.append(schoolsSection(row.lat, row.lon));
+     if (row.work_km != null) details.append(element('p', 'Workplace · ' + row.work_km + ' km straight line'));
+     details.append(element('h4', 'Air-quality observations'));
+     if (row.air) {
+@@ -257,7 +259,7 @@ explorer.addEventListener('toggle', async () => {
    }
    if (grid || loading) return;
    loading = true;
@@ -730,7 +758,7 @@ index c1b2250..d130242 100644
      ({ grid, factors, groups } = await request('grid'));
      createInputs();
 diff --git a/web/src/style.css b/web/src/style.css
-index 38341c9..1805787 100644
+index 38341c9..83c11ff 100644
 --- a/web/src/style.css
 +++ b/web/src/style.css
 @@ -91,7 +91,9 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
@@ -744,3 +772,18 @@ index 38341c9..1805787 100644
  .group { font-size: 11px; font-weight: 600; margin: 8px 0 2px; padding-left: 8px; border-left: 3px solid; }
  .group.match { border-color: var(--accent); } .group.likely { border-color: var(--likely); } .group.probable { border-color: var(--probable); }
  .results { list-style: none; display: flex; flex-direction: column; gap: 1px; }
+@@ -147,6 +149,14 @@ body.nolog .card { bottom: var(--gap); }
+ .near { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+ .near div { display: grid; grid-template-columns: 1fr auto; padding: 7px 9px; border-radius: 9px; background: var(--chip); font-size: 11.5px; }
+ .near small { grid-column: 1 / -1; color: var(--muted); font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
++/* schools: the selected building's or neighbourhood's pincode profile and nearest schools */
++.schools { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; }
++.schools h4 { margin-bottom: 2px; }
++.schools .ssum { font-size: 12.5px; font-weight: 600; }
++.schools .srow { display: flex; justify-content: space-between; gap: 12px; font-size: 11.5px; padding: 4px 0; border-bottom: 1px solid var(--line); }
++.schools .srow span { color: var(--muted); }
++.schools .srow b { font-weight: 500; text-align: right; }
++.schools .ssub { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-top: 8px; }
+ .bars { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; }
+ .bars div { display: grid; grid-template-columns: 80px 1fr 24px; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+ .bars i { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--accent) var(--w), var(--chip-line) var(--w)); }

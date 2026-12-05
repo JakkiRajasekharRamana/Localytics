@@ -87,6 +87,10 @@ PYTHONPATH=../flat-finder-localytics/pipeline .venv/Scripts/python \
 
 The coloured one-kilometre grid used to cover Delhi only. `Localytics/scripts/add_gurugram_cells.py` adds 1,257 Gurugram cells (Gurugram district, OpenStreetMap boundary, `data/gurugram_boundary.geojson`) to `data/areas.sqlite`, built by the same code as Delhi's (`Localytics/grid_cells.py`, now shared with `build_areas.py`) from the facilities already stored. They are `GG43_*` rows beside Delhi's `DL43_*`. `AreaRepository.dataset(include_gurugram=True)` returns both; the default stays Delhi-only, so the Flask site, the Flet app, the clustering and the evaluation reports are unchanged. `integration/localytics_api.py` (in `delhi-web.patch`) asks for both cities and reads the air layer from the combined same-day snapshot (see PM2.5 above). Tests: `Localytics/tests/test_grid_cells.py`, including a check that Delhi cells rebuilt from the stored facilities match the stored ones.
 
+## Schools on the map
+
+Selecting a building, or a neighbourhood cell, now shows a **Schools** block: the UDISE+ 2024-25 profile of its pincode (schools, students, who runs them, pupil-teacher ratio, students per classroom, postgraduate teachers, each next to the Delhi-wide figure; Delhi only, a profile and never a score) and the nearest five named schools mapped in OpenStreetMap (Delhi and Gurugram). It comes from the data service's `/api/localytics/schools?lat=&lon=` (`integration/schools.py`, reusing `Localytics/school_profiles.py` and the pincode boundaries in `Localytics/data/schools/`) and is drawn by `web/src/schools.js`. If the data service is not running the block removes itself. Tests: `integration/test_schools.py`.
+
 ## Ask Localytics (chat advisor)
 
 An **Ask** button opens a side panel on the combined Delhi NCR map. Say what you need ("3 BHK to rent near Golf Course Road, around 70k, air matters") and it ranks areas, numbers them on the map and applies the same filters in the left panel. If something is missing or vague ("cheap", "nice place") it asks, instead of guessing.
