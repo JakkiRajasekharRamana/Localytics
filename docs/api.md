@@ -14,7 +14,7 @@ Interactive schema: `GET /docs` (Swagger UI) and `GET /openapi.json` while the s
 ## Conventions
 
 - **Base URL**: `http://127.0.0.1:8766`. All endpoints are under `/api/`.
-- **Dev proxy**: `web/vite.config.js` currently forwards only `/api/localytics` to the API. To call any other endpoint below from the Vite dev server, widen that proxy to `/api`.
+- **Dev proxy**: `web/vite.config.js` forwards all of `/api` to the API (dev server and `vite preview`), so every endpoint below works from the Vite dev server.
 - **JSON** responses have `Content-Type: application/json` and `Cache-Control: no-store`.
 - **Errors**. Two shapes, by path family:
   - `/api/localytics/*` (the paths the map already used) keep their original error body: `{"error": "<message>"}`; the advisor endpoints add a code: `{"error": "<code>", "message": "<message>"}`.
@@ -65,7 +65,7 @@ Errors: `503 {"detail": "Area data is missing. ..."}` when `data/areas.sqlite` d
 
 ## Map endpoints (`/api/localytics`)
 
-These are the paths `web/src` calls. Their bodies are unchanged from the old stdlib service.
+The paths the map used before the API existed (the other sections are used by the Explore panel and the neighbourhood CSV export). Their bodies are unchanged from the old stdlib service.
 
 ### `GET /api/localytics/grid`
 
