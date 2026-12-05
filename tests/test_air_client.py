@@ -1,3 +1,5 @@
+"""The data.gov.in client (air_client): pagination and error handling, with curl replaced."""
+
 import json
 from types import SimpleNamespace
 from urllib.parse import parse_qs, urlparse
@@ -5,8 +7,6 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 
 import air_client as client
-import app as module
-from unified_map import build_map
 
 
 def row(value="87"):
@@ -22,12 +22,10 @@ def row(value="87"):
     }
 
 
-def test_initial_and_missing_key(monkeypatch):
+def test_missing_key(monkeypatch):
     monkeypatch.delenv("DATA_GOV_API_KEY", raising=False)
-    client = module.app.test_client()
-    assert client.get("/air-quality").status_code == 200
-    page = client.post("/air-quality", data={"state": "Delhi", "city": "Delhi"})
-    assert b"Set DATA_GOV_API_KEY" in page.data
+    with pytest.raises(client.FetchError, match="Set DATA_GOV_API_KEY"):
+        client.fetch_records("Delhi", "Delhi")
 
 
 def test_pagination_uses_actual_batch_size(monkeypatch):
@@ -59,30 +57,3 @@ def test_repeated_page_rejected(monkeypatch):
     )
     with pytest.raises(client.FetchError, match="repeated"):
         client.fetch_records("Delhi", "Delhi")
-
-
-def test_map_and_post(monkeypatch):
-    rows = [row(), dict(row("NA"), pollutant_id="CO"), dict(row(), latitude="nan")]
-    html, count, skipped = build_map(rows)
-    assert (count, skipped) == (1, 1)
-    assert "tile.openstreetmap.org" in html
-    assert "Moderate" in html
-    assert "CO" in html
-    monkeypatch.setattr(client, "fetch_records", lambda *a: rows)
-    response = module.app.test_client().post(
-        "/air-quality", data={"state": "Delhi", "city": "Delhi"}
-    )
-    assert response.status_code == 200
-    assert b"iframe" in response.data
-
-
-def test_missing_value_grey():
-    html, _, _ = build_map([row("NA")])
-    assert "#808080" in html
-    assert "No PM2.5 data" in html
-
-
-def test_no_results(monkeypatch):
-    monkeypatch.setattr(client, "fetch_records", lambda *a: [])
-    response = module.app.test_client().post("/air-quality", data={"state": "Delhi"})
-    assert b"No matching records" in response.data

@@ -15,10 +15,9 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
-# Generated packages and bundled copies of the source evidence.
+# Generated packages.
 build/
 dist/
-assets/datasets/
 *.spec
 
 # Web front end (Node).

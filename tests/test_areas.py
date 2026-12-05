@@ -4,7 +4,6 @@ from datetime import datetime, timedelta, timezone
 import areas
 import clustering
 import data_store
-from app import app
 from osm_data import classify
 
 
@@ -69,25 +68,6 @@ def test_air_age_distance_and_indicator():
     assert areas.nearest_air(cell, [s], now)["score"] is None
 
 
-def test_routes_and_validation():
-    client = app.test_client()
-    response = client.get("/areas")
-    assert response.status_code == 200
-    assert b"Your shortlist" in response.data
-    assert b"School quality" in response.data
-    assert b"1487" in response.data
-    cell = data_store.dataset()[0][0]["id"]
-    r = client.get("/api/areas/" + cell).get_json()
-    assert r["id"] == cell and "school" in r["features"]
-    assert client.get("/api/areas/unknown").status_code == 404
-    assert client.get("/api/areas/" + cell + "?w_park=nan").status_code == 400
-    assert client.get("/api/areas/" + cell + "?radius=3").status_code == 400
-    assert client.get("/api/areas/" + cell + "?w_workplace=3").status_code == 400
-    assert client.get("/api/areas/" + cell + "?must_school=10").status_code == 400
-    assert client.get("/areas/export.csv").status_code == 200
-    assert b"suitability_score" in client.get("/areas/export.csv").data
-
-
 def test_cache_and_no_cross_city_mix(tmp_path, monkeypatch):
     import sqlite3
 
@@ -111,22 +91,6 @@ def test_cluster_is_separate_from_ranking():
     assert model["stability_repeats"] == 5
     assert -1 <= model["stability"] <= 1
     assert areas.evaluate(cells[0], {"park": 1}) == before
-    assert app.test_client().get("/areas?clusters=1").status_code == 200
-
-
-def test_air_refresh_failure_keeps_cache(monkeypatch):
-    import air_client as app_module
-
-    # The registered view closes over the original fetch function, whose raw request is replaceable.
-    before = data_store.air_records()
-
-    def failing(*args):
-        raise app_module.FetchError("Offline test")
-
-    monkeypatch.setattr(app_module, "_fetch_records", failing)
-    result = app.test_client().post("/areas/refresh-air")
-    assert result.status_code == 302 and "air_error" in result.location
-    assert data_store.air_records() == before
 
 
 def test_boundary_reference_contains_delhi_not_other_cities():
@@ -153,32 +117,3 @@ def test_pm25_indicator_direction_and_cap():
     assert areas.nearest_air(cell, [station], now)["score"] == 0
     station["stamp"] = now + timedelta(hours=1)
     assert areas.nearest_air(cell, [station], now)["score"] is None
-
-
-def test_pm25_slider_enabled_and_contributes(monkeypatch):
-    import re
-    from zoneinfo import ZoneInfo
-
-    cell = data_store.dataset()[0][0]
-    stamp = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%d-%m-%Y %H:%M:%S")
-    record = dict(
-        station="PM test",
-        latitude=str(cell["lat"]),
-        longitude=str(cell["lon"]),
-        pollutant_id="PM2.5",
-        avg_value="50",
-        last_update=stamp,
-    )
-    monkeypatch.setattr(data_store, "air_records", lambda: ([record], None))
-    client = app.test_client()
-    page = client.get("/areas?w_air=5").get_data(as_text=True)
-    slider = re.search(r'<input[^>]+id="w_air"[^>]*>', page).group()
-    assert "disabled" not in slider
-    assert 'value="5"' in slider
-    assert "not official AQI" in page
-    r = client.get("/api/areas/" + cell["id"] + "?w_air=5").get_json()
-    assert r["scores"]["air"] == 0.8
-    assert r["contributions"]["air"] > 0
-    assert r["score"] is not None
-    assert r["air"]["scoring_value"] == 50
-    assert client.get("/api/areas/" + cell["id"] + "?w_air=0").get_json()["score"] != r["score"]

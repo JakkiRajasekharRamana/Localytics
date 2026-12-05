@@ -1,45 +1,26 @@
-from pathlib import Path
+"""Transport data is optional for everything but the transport search."""
 
-import unified_map
+import pytest
 
-ROWS = [
-    dict(
-        station="Bengaluru test monitor",
-        latitude="12.97",
-        longitude="77.59",
-        pollutant_id="PM2.5",
-        avg_value="42",
-    )
-]
+from transport_data import load_transport, source_bounds
 
 
-def test_air_map_without_transport_file(monkeypatch):
-    original = Path.open
-
-    def missing(path, *args, **kwargs):
-        if path.name == "transport_locations.csv":
-            raise FileNotFoundError("Missing transport")
-        return original(path, *args, **kwargs)
-
-    monkeypatch.setattr(Path, "open", missing)
-    html, stations, skipped = unified_map.build_map(ROWS)
-    assert (stations, skipped) == (1, 0)
-    assert "Bengaluru test monitor" in html
-    assert "42" in html
-    assert "facilities=[]" in html.replace(" ", "")
-    assert "Transport coverage unavailable or partial" in html
+def test_missing_transport_file(tmp_path):
+    missing = tmp_path / "transport_locations.csv"
+    assert load_transport(missing, optional=True) == []
+    with pytest.raises(OSError):
+        load_transport(missing)
 
 
-def test_air_map_with_invalid_transport_metadata(monkeypatch):
-    original = Path.read_text
+def test_invalid_transport_metadata(tmp_path):
+    metadata = tmp_path / "metadata.json"
+    metadata.write_text("{invalid", encoding="utf-8")
+    assert source_bounds(metadata) == []
+    metadata.write_text('{"source_header_bounds": [{"bounds": [78, 28, 77, 29]}]}', encoding="utf-8")
+    assert source_bounds(metadata) == []  # west must be less than east
+    assert source_bounds(tmp_path / "absent.json") == []
 
-    def broken(path, *args, **kwargs):
-        if path.name == "metadata.json":
-            return "{invalid"
-        return original(path, *args, **kwargs)
 
-    monkeypatch.setattr(Path, "read_text", broken)
-    html, stations, skipped = unified_map.build_map(ROWS)
-    assert (stations, skipped) == (1, 0)
-    assert "Bengaluru test monitor" in html
-    assert "constbounds=[]" in html.replace(" ", "")
+def test_bundled_transport_data():
+    assert len(load_transport()) > 1000
+    assert source_bounds()

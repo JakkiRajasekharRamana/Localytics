@@ -3,7 +3,6 @@ import json
 import pytest
 
 import school_profiles as sp
-from app import app
 from scripts.build_pincode_boundaries import main as build_boundaries
 from scripts.build_pincode_boundaries import parse
 
@@ -93,83 +92,3 @@ def test_bundled_boundaries(bundled):
     assert sp.pincode_at(boundaries, 28.6315, 77.2167) == "110001"  # Connaught Place
     assert sp.pincode_at(boundaries, 28.6562, 77.2410) == "110006"  # Red Fort
     assert sp.pincode_at(boundaries, 19.07, 72.88) is None  # Mumbai
-
-
-def test_lookup_route(bundled):
-    client = app.test_client()
-    page = client.get("/schools/lookup?lat=28.6315&lon=77.2167")
-    assert page.status_code == 200
-    for text in [
-        b"Pincode <b>110001</b>",
-        b"Who runs the schools",
-        b"/schools/110001",
-        b"A profile, not a score",
-        b"CC BY-SA",
-    ]:
-        assert text in page.data
-    assert (
-        b"outside the Delhi pincode boundaries"
-        in client.get("/schools/lookup?lat=19.07&lon=72.88").data
-    )
-    for query in ["", "?lat=28.6", "?lat=abc&lon=77.2", "?lat=nan&lon=77.2", "?lat=95&lon=77.2"]:
-        response = client.get("/schools/lookup" + query)
-        assert response.status_code == 400 and b"Could not read" in response.data
-
-
-def test_lookup_route_is_not_a_pincode(bundled):
-    # /schools/lookup must hit the lookup view, not the /schools/<pincode> 404 page
-    assert (
-        b"No school profile for pincode"
-        not in app.test_client().get("/schools/lookup?lat=28.63&lon=77.21").data
-    )
-
-
-def test_lookup_no_schools_and_missing_data(monkeypatch, bundled):
-    boundaries, profiles = bundled
-    pincode = boundaries[0]["pincode"]
-    trimmed = dict(profiles, pincodes=[p for p in profiles["pincodes"] if p["pincode"] != pincode])
-    monkeypatch.setattr(sp, "load_profiles", lambda: trimmed)
-    west, south, east, north = boundaries[0]["bbox"]
-    inside = [
-        (la, lo)
-        for la in (south + (north - south) * f / 10 for f in range(1, 10))
-        for lo in (west + (east - west) * g / 10 for g in range(1, 10))
-        if sp.pincode_at(boundaries, la, lo) == pincode
-    ]
-    assert inside
-    lat, lon = inside[0]
-    assert (
-        f"Pincode {pincode} has no schools".encode()
-        in app.test_client().get(f"/schools/lookup?lat={lat}&lon={lon}").data
-    )
-    monkeypatch.setattr(sp, "load_boundaries", lambda: None)
-    assert b"not built yet" in app.test_client().get("/schools/lookup?lat=28.63&lon=77.21").data
-
-
-def test_map_page_wiring():
-    from unified_map import build_map
-
-    client = app.test_client()
-    page = client.get("/air-quality").data
-    assert b'id="school-profile"' in page and b"school_profile.js" in page
-    assert b"LocalyticsSchools.load" in client.get("/static/index.js").data
-    assert b"/schools/lookup?" in client.get("/static/school_profile.js").data
-    html, _, _ = build_map([])
-    assert "lat: point.lat" in html and "lon: point.lon" in html
-
-
-def test_areas_page_wiring():
-    client = app.test_client()
-    assert b"school_profile.js" in client.get("/").data
-    assert b"LocalyticsSchools.load" in client.get("/static/areas.js").data
-
-
-def test_detail_page_flags_pincode_without_boundary(monkeypatch, bundled):
-    boundaries, profiles = bundled
-    boundary_pins = {b["pincode"] for b in boundaries}
-    missing = [p["pincode"] for p in profiles["pincodes"] if p["pincode"] not in boundary_pins]
-    assert missing, "expected at least one school pincode without a boundary"
-    client = app.test_client()
-    assert b"no boundary in the pincode map file" in client.get("/schools/" + missing[0]).data
-    present = next(iter(boundary_pins & {p["pincode"] for p in profiles["pincodes"]}))
-    assert b"no boundary in the pincode map file" not in client.get("/schools/" + present).data

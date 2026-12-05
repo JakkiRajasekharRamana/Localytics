@@ -1,8 +1,15 @@
--r requirements-app.txt
-Flask>=3.1,<4
-folium>=0.19,<1
+# The API (python -m api)
+fastapi>=0.115,<1
+uvicorn[standard]>=0.34,<1
 python-dotenv>=1,<2
+tzdata>=2026.1
+certifi>=2025.1
 
+# Chat providers for /api/localytics/advisor/chat; used only when GEMINI_API_KEY or ANTHROPIC_API_KEY is set
+anthropic>=2.17,<3
+google-genai>=3.7,<4
+
+# Data build scripts (scripts/, connectivity/) and the clustering report
 numpy>=2,<3
 osmium>=4,<5
 shapely>=2,<3

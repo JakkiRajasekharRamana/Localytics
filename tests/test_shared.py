@@ -1,10 +1,5 @@
-"""Regression checks for the shared parsers and refactored route/assets boundary."""
+"""Regression checks for the shared parsers."""
 
-import html
-import json
-import re
-
-from app import app
 from geography import consolidate_named, covered_radius
 from observations import group_monitors
 from osm_data import classify_transport, extract_sources
@@ -34,25 +29,6 @@ def test_named_deduplication_and_partial_coverage():
     assert len(consolidate_named(rows)) == 3
     assert covered_radius(28.6, 77.2, 2, [[77, 28, 78, 29]])
     assert not covered_radius(28.6, 77.001, 2, [[77, 28, 78, 29]])
-
-
-def test_home_and_external_assets():
-    client = app.test_client()
-    page = client.get("/").get_data(as_text=True)
-    assert "Your priorities" in page
-    config = json.loads(
-        re.search(r'<script[^>]*id="area-config"[^>]*>(.*?)</script>', page, re.S).group(1)
-    )
-    assert len(config["geojson"]["features"]) == 1487
-    assert config["preferences"]["radius"] == 2
-    assert "/air-quality" in page
-    for name in ["areas.js", "shared.js", "index.js", "areas.css", "index.css", "connectivity.css"]:
-        response = client.get("/static/" + name)
-        assert response.status_code == 200
-        assert "{%" not in response.get_data(as_text=True)
-    station_page = html.unescape(client.get("/air-quality").get_data(as_text=True))
-    assert "/static/shared.js" in station_page
-    assert "repaint();" in station_page
 
 
 def test_shared_osm_extraction_preserves_versions_and_overlap(tmp_path):

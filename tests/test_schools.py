@@ -4,7 +4,6 @@ import json
 import pytest
 
 import school_profiles as sp
-from app import app
 from scripts.build_school_profiles import build, main, percentile, school_records
 
 PROFILE = [
@@ -236,38 +235,3 @@ def test_bundled_profiles_consistent(bundled):
                 p["schools"] < meta["min_schools_for_range"]
                 or stats["n"] < meta["min_schools_for_range"]
             )
-
-
-def test_routes(bundled):
-    client = app.test_client()
-    page = client.get("/schools")
-    assert page.status_code == 200
-    assert b"No single quality score" in page.data
-    assert b"/schools/110094" in page.data
-    detail = client.get("/schools/110094")
-    assert detail.status_code == 200
-    for text in [
-        b"Pincode 110094",
-        b"Who runs the schools",
-        b"Pupil-teacher ratio",
-        b"Delhi overall",
-        b"profile, not a score",
-    ]:
-        assert text in detail.data
-    for bad in ["999999", "abc", "11009"]:
-        response = client.get("/schools/" + bad)
-        assert response.status_code == 404
-        assert b"No school profile" in response.data
-
-
-def test_routes_without_data(monkeypatch):
-    monkeypatch.setattr(sp, "load_profiles", lambda: None)
-    client = app.test_client()
-    for path in ["/schools", "/schools/110094"]:
-        assert b"School profile data is missing" in client.get(path).data
-
-
-def test_nav_links():
-    client = app.test_client()
-    for path in ["/", "/air-quality", "/connectivity"]:
-        assert b'href="/schools"' in client.get(path).data

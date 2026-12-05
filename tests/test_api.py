@@ -223,6 +223,7 @@ def test_area_detail_air_weight_contributes(client):
     assert r["scores"]["air"] == 0.8
     assert r["contributions"]["air"] > 0
     assert r["air"]["scoring_value"] == 50
+    assert "not official AQI" in r["air"]["status"]
     assert client.get(f"/api/areas/{cell['id']}?w_air=0").json()["score"] != r["score"]
 
 
