@@ -13,7 +13,6 @@ each size counts only above MIN_CONF. Everything else stays unread rather than g
 import base64
 import hashlib
 import json
-import os
 import pathlib
 import sys
 import time

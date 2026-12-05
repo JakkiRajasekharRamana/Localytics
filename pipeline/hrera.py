@@ -11,7 +11,6 @@ import pathlib
 import re
 import sys
 import time
-import urllib.request
 from concurrent.futures import ProcessPoolExecutor
 
 import brochure_ocr

@@ -32,7 +32,7 @@ import numpy as np
 import osmium
 import shapely.wkb
 from scipy.spatial import cKDTree
-from shapely.geometry import MultiPolygon, Point, mapping, shape
+from shapely.geometry import MultiPolygon, Point, shape
 from shapely.ops import unary_union
 from shapely.prepared import prep
 from shapely.strtree import STRtree
@@ -417,7 +417,7 @@ def build(args):
         return (best[1], best[0]) if best[0] <= limit_km else (None, best[0])
 
     # --- apartment buildings and society parcels
-    societies, shapes_by_sid, events = [], {}, []
+    societies, events = [], []
     parcels = [dict(f, tall=True) for f in found["society_land"]]
     standalone = []
     ptree = STRtree([p["geom"] for p in parcels]) if parcels else None

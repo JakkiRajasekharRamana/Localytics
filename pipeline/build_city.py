@@ -2,16 +2,15 @@
 
 usage: python build_city.py <city>  -> web/public/data/<city>.json, <city>-shapes.geojson, cities.json
 """
+import csv
 import json
 import math
 import pathlib
 import re
-import sys
-from collections import defaultdict
-
-import csv
 import statistics
+import sys
 import urllib.parse
+from collections import defaultdict
 
 import geo
 import pricing

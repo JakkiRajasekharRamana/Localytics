@@ -23,7 +23,8 @@ UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML,
 
 def read_one(job):
     sid, plan = job
-    url, kind = plan["url"], plan.get("kind") or ("pdf" if url.lower().split("?")[0].endswith(".pdf") else "image")
+    url = plan["url"]
+    kind = plan.get("kind") or ("pdf" if url.lower().split("?")[0].endswith(".pdf") else "image")
     if kind == "pdf":
         _, r = brochure_ocr.read_brochure((sid, url))
         return sid, {"url": url, "kind": "pdf", "found_on": plan.get("found_on"), "status": r["status"], "pages": r.get("pages", [])}
