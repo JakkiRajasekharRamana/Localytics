@@ -1,6 +1,4 @@
 line-length = 100
-# pipeline/ is the vendored Flat Finder data builder, linted in its own project.
-extend-exclude = ["pipeline"]
 [lint]
 select = ["F", "I"]
 [lint.isort]
