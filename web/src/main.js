@@ -1,4 +1,5 @@
 import './style.css';
+import { registerServiceWorker } from './pwa.js';
 import maplibregl from 'maplibre-gl';
 import { addBaseLayers, addSocietyLayers, BASE_MODES, createMap, OVERVIEW, setBaseMode, setHighlights, setSelected, setStates, startPulse } from './map.js';
 import { airLegend, setAirMode } from './airlayer.js';
@@ -794,3 +795,5 @@ function tour() {
 addEventListener('keydown', (e) => { if (e.key === 'Escape') stopTour(); });
 
 boot().catch((e) => { console.error(e); document.title = 'ERR ' + e.message; });
+
+registerServiceWorker();
