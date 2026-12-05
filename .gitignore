@@ -20,3 +20,21 @@ build/
 dist/
 assets/datasets/
 *.spec
+
+# Web front end (Node).
+node_modules/
+web/dist/
+
+# Pipeline caches and intermediate crawl output (rebuildable, large).
+pipeline/cache/
+pipeline/cache_*.log
+pipeline/cache_overnight.done
+pipeline/out/
+data/verified/*-ai.json.bak
+data/verified/gurgaon-found-plans.json
+data/verified/gurgaon-found.json
+data/verified/gurgaon-ocr.json
+data/verified/gurgaon-ai.json
+
+# Downloaded raw inputs for the data build.
+data/raw/
