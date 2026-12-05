@@ -4,6 +4,7 @@ import maplibregl from 'maplibre-gl';
 import { addBaseLayers, addSocietyLayers, BASE_MODES, createMap, OVERVIEW, setBaseMode, setHighlights, setSelected, setStates, startPulse } from './map.js';
 import { airLegend, setAirMode } from './airlayer.js';
 import { initAdvisor } from './advisor.js';
+import { initTools, OPEN_TOOL } from './tools.js';
 import { searchSocieties } from './search.js';
 import { schoolsSection } from './schools.js';
 import { createFeed } from './feed.js';
@@ -91,6 +92,10 @@ async function boot() {
     reset: () => useCriteria(startCriteria(data.ui || {})),
     open: (id) => { stopTour(); openSociety(id); },
     count: () => [...states.values()].filter((st) => ['match', 'likely', 'probable'].includes(st)).length,
+  });
+  initTools({ // "Explore": air-quality stations, nearby transport and school profiles by pincode
+    map: () => map, isMobile: mobile,
+    selectedBuilding: () => { const s = selected && byId.get(selected); return s ? { label: s.name, lat: s.lat, lon: s.lng } : null; },
   });
   buildOnboarding();
   buildMobile();
@@ -481,6 +486,7 @@ function renderCard(s) {
     <div class="links">
       <a class="btnlink" href="${esc(s.gmaps)}" target="_blank" rel="noopener">Google Maps and reviews</a>
       <a class="btnlink" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}" target="_blank" rel="noopener">Directions</a>
+      <button class="btnlink linkbtn" id="c-transport" type="button">Transport nearby</button>
       <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.open_data ? 'OpenStreetMap page' : 'Magicbricks page')}</a>
       ${s.brochure_url ? `<a href="${esc(s.brochure_url)}" target="_blank" rel="noopener">Brochure</a>` : ''}
       ${plans}
@@ -490,6 +496,7 @@ function renderCard(s) {
   $('card').hidden = false;
   $('card-schools').append(schoolsSection(s.lat, s.lng));
   $('c-close').onclick = () => { stopTour(); closeCard(); };
+  $('c-transport').onclick = () => document.dispatchEvent(new CustomEvent(OPEN_TOOL, { detail: { tab: 'transport', point: { lat: s.lat, lon: s.lng, label: s.name } } }));
   $('c-star').onclick = () => { toggle(myList, s.id); saveList(); renderCard(s); renderResults(); };
   if (!details) loadDetails().then(() => { if (selected === s.id) renderCard(s); });
 }

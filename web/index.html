@@ -19,6 +19,7 @@
 
   <div class="topbar">
     <button id="btn-ask" title="Say what you need and see the best areas on the map" hidden>Ask</button>
+    <button id="btn-tools" title="Air-quality stations, nearby transport and school profiles by pincode" aria-controls="tools" aria-expanded="false">Explore</button>
     <button id="btn-guide" title="How this works">Guide</button>
     <button id="btn-replay" title="Replay the intro">Replay</button>
     <button id="btn-tour" title="Fly through the matches">Tour</button>
@@ -160,6 +161,22 @@
     </form>
     <form id="adv-quick" class="adv-quick" hidden></form>
     <button class="linkbtn adv-switch" id="adv-switch" type="button"></button>
+  </aside>
+  <aside class="panel tools-panel" id="tools" hidden aria-label="Explore: air quality, transport and schools">
+    <header class="tools-head">
+      <div><b>Explore</b><small>Air-quality stations, nearby transport and school profiles</small></div>
+      <button class="iconbtn" id="tools-close" type="button" aria-label="Close Explore">×</button>
+    </header>
+    <div class="tools-tabs" role="tablist">
+      <button type="button" role="tab" data-tab="air" aria-controls="tool-air">Air quality</button>
+      <button type="button" role="tab" data-tab="transport" aria-controls="tool-transport">Transport</button>
+      <button type="button" role="tab" data-tab="schools" aria-controls="tool-schools">Schools</button>
+    </div>
+    <div class="tools-scroll">
+      <section class="tools-body" id="tool-air" role="tabpanel" hidden></section>
+      <section class="tools-body" id="tool-transport" role="tabpanel" hidden></section>
+      <section class="tools-body" id="tool-schools" role="tabpanel" hidden></section>
+    </div>
   </aside>
   <article class="card" id="card" hidden></article>
 

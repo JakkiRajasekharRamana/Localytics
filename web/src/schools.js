@@ -18,6 +18,14 @@ function node(tag, text, className) {
   return n;
 }
 
+// Opens the full pincode profile (boards, medium, levels, every range) in the Explore panel's Schools tab.
+function pincodeLink(pincode) {
+  const b = node('button', `Full profile of pincode ${pincode} →`, 'linkbtn');
+  b.type = 'button';
+  b.onclick = () => document.dispatchEvent(new CustomEvent('localytics:open-tool', { detail: { tab: 'schools', pincode } }));
+  return b;
+}
+
 const distance = (km) => (km >= 1 ? `${km.toFixed(1)} km` : `${Math.round(km * 100) * 10} m`);
 const row = (label, value) => { const r = node('div', null, 'srow'); r.append(node('span', label), node('b', value)); return r; };
 
@@ -33,6 +41,7 @@ function profileNodes(p) {
     out.push(row(i.label, `${here}${i.delhi ? ` · Delhi ${i.delhi}${i.unit.startsWith('%') ? '%' : ''}` : ''}`));
   }
   out.push(node('div', `A profile of this postal area’s ${p.schools.toLocaleString()} schools, not a score or a catchment. Delhi has ${p.delhi.schools.toLocaleString()} schools, ${p.delhi.private_pct}% private unaided.`, 'fine'));
+  out.push(pincodeLink(p.pincode));
   return out;
 }
 
