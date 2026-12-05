@@ -43,6 +43,7 @@ describe('formatting', () => {
   it('labels places in title case', () => {
     expect(placeLabel('andhra pradesh', '')).toBe('Andhra Pradesh (whole state)');
     expect(placeLabel('haryana', 'gurugram')).toBe('Gurugram, Haryana');
+    expect(placeLabel('delhi', 'openaq')).toBe('Delhi (OpenAQ monitors)');
   });
   it('only lets hex colours through', () => {
     expect(safeColor('#ff9900')).toBe('#ff9900');

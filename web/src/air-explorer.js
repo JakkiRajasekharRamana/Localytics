@@ -27,6 +27,8 @@ export const titleCase = (s) => String(s ?? '').trim().replace(/\s+/g, ' ').repl
 
 export function placeLabel(state, city) {
   const st = titleCase(state);
+  // scripts/refresh_air_openaq.py caches Delhi's OpenAQ reference monitors under the city "openaq".
+  if (String(city ?? '').trim().toLowerCase() === 'openaq') return `${st} (OpenAQ monitors)`;
   return city && String(city).trim() ? `${titleCase(city)}, ${st}` : `${st} (whole state)`;
 }
 
