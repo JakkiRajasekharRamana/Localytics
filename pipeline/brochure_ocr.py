@@ -7,7 +7,6 @@ A page counts as a unit plan when it has bedroom labels with sizes. Its BHK come
 page ("3 BHK", "4 BED ROOM"); when the number of bedrooms found equals it, the reading is complete.
 PDFs and page images are deleted after reading; only the readings are kept.
 """
-import hashlib
 import json
 import pathlib
 import re
@@ -15,7 +14,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import urllib.request
 from concurrent.futures import ProcessPoolExecutor
 
 import plan_ocr

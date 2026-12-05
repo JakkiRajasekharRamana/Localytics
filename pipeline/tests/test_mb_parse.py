@@ -1,4 +1,5 @@
 import pathlib
+
 import mb_parse
 
 FX = pathlib.Path(__file__).parent / "fixtures"
