@@ -85,12 +85,12 @@ Magicbricks project pages (listing facts, live sale and rent listings, resident 
 
 ## Localytics neighbourhood explorer
 
-Start the Python bridge with the Python environment used by Localytics:
+Start the data service (the FastAPI app in `api/`) from the repository root, with the Python environment used by Localytics:
 
 ```sh
-python integration/localytics_api.py "/path/to/Localytics"
+python -m api
 ```
 
-The bridge reads the existing Localytics database and listens on port 8766. In another terminal, run `cd web && npm ci && npm run dev` and expand **Neighbourhood filters · Delhi**. The Vite development and preview servers forward Localytics requests to the Python bridge. A production deployment needs equivalent routing.
+It reads `data/areas.sqlite` and listens on 127.0.0.1:8766 (`scripts/dev.sh` starts it and the Vite server together; endpoints are in `docs/api.md`). In another terminal, run `cd web && npm ci && npm run dev` and expand **Neighbourhood filters · Delhi**. The Vite development and preview servers forward Localytics requests to the Python bridge. A production deployment needs equivalent routing.
 
 The panel uses the existing Python ranking engine for all ten factors and displays the top ten results, map layers, per-factor contributions, facility evidence, saved air observations, and comparisons within the current ranking. CSV export includes every area. Property markers and the Delhi scoring grid appear together on one map. Delhi scores cover the neighbourhood grid, while the bundled listings cover Gurugram. The integrated map uses the cached station observations in the Localytics database.

@@ -5,8 +5,8 @@ usage (from the Localytics folder):
 
 The cells are made by the same code as Delhi's (grid_cells.py), on the same kilometre grid, from the same facility table (the OpenStreetMap
 extract that covers both cities), so a Gurugram cell and a Delhi cell are scored exactly alike. They are stored as `GG43_*` rows next to the
-`DL43_*` Delhi rows. Delhi's cells, `built_at`, the clustering report and the evaluation report are left untouched; the Flask and Flet apps keep
-reading Delhi only unless a client asks for Gurugram too (`AreaRepository.dataset(include_gurugram=True)`).
+`DL43_*` Delhi rows. Delhi's cells, `built_at`, the clustering report and the evaluation report are left untouched; the clustering keeps
+reading Delhi only; the API asks for Gurugram too (`AreaRepository.dataset(include_gurugram=True)`).
 
 Safe to re-run: existing GG43 cells are replaced. Back up data/areas.sqlite first if you want a way back.
 """

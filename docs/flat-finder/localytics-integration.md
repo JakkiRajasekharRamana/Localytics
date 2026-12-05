@@ -9,8 +9,9 @@ git clone https://github.com/kairothq/flat-finder.git ../flat-finder-localytics
 git -C ../flat-finder-localytics checkout --detach f7a46122979c23176ce0f57c0394c2444d5e82c8
 git -C ../flat-finder-localytics apply --unidiff-zero "$PWD/integrations/flat-finder/flat-finder.patch"
 cp -R integrations/flat-finder/files/. ../flat-finder-localytics/
-python ../flat-finder-localytics/integration/localytics_api.py .
 ```
+
+The map now lives in this repository's `web/` and its data service is the FastAPI app in `api/`: run `scripts/dev.sh`, or `python -m api` in one terminal and `cd web && npm run dev -- --host 127.0.0.1 --strictPort` in another. The steps above are kept for history.
 
 Use your Localytics Python environment and a populated `data/areas.sqlite`. Keep that terminal running. In another terminal, from the Localytics checkout:
 

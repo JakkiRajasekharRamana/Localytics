@@ -105,10 +105,10 @@ An **Ask** button opens a side panel on the combined Delhi NCR map. Say what you
 ## Run
 
 ```bash
-# terminal 1, from the Localytics folder (the neighbourhood panel's data service)
-.venv/Scripts/python ../flat-finder-localytics/integration/localytics_api.py .
+# terminal 1, from the repository root (the data service, api/; or run scripts/dev.sh for both)
+python -m api
 # terminal 2
-cd ../flat-finder-localytics/web && npm run dev -- --host 127.0.0.1 --strictPort
+cd web && npm run dev -- --host 127.0.0.1 --strictPort
 ```
 
 Open `http://127.0.0.1:5173/` for both cities, `?city=delhi` or `?city=gurgaon` for one, and add `&color=pm25` to start in PM2.5 mode.

@@ -17,7 +17,7 @@ usage (from the Localytics folder):
 
 Needs OPENAQ_API_KEY in Localytics/.env (free: https://explore.openaq.org, sign in, Settings, API key). Never paste it in chat or commit it.
 Where it writes (data/areas.sqlite, table air_cache): ["haryana","gurugram"] for the Gurugram-side monitors and ["delhi","openaq"] for Delhi's.
-The Flask and Flet apps keep reading their own ["delhi",""] data.gov.in cache, so nothing there changes. Then rebuild the Flat Finder data:
+The ["delhi",""] data.gov.in cache is left alone; the API's map layer reads every cached Delhi and Haryana search. Then rebuild the Flat Finder data:
     PYTHONPATH=../flat-finder-localytics/pipeline python ../flat-finder-localytics/pipeline/build_ncr.py --localytics .
 """
 
