@@ -36,7 +36,7 @@ def reading(value="87", station="Test station", lat="28.6", lon="77.2", pollutan
 @pytest.fixture
 def client():
     main.get_engine().reload_air()  # the shared engine sees this test's air cache
-    return TestClient(main.app)
+    return TestClient(main.app, base_url="http://localhost")
 
 
 @pytest.fixture
@@ -63,7 +63,7 @@ def test_health(client):
 
 def test_missing_database_is_503(monkeypatch, tmp_path):
     monkeypatch.setattr(data_store, "DB", tmp_path / "missing.sqlite")
-    response = TestClient(main.app).get("/api/health")
+    response = TestClient(main.app, base_url="http://localhost").get("/api/health")
     assert response.status_code == 503
     assert "areas.sqlite" in response.json()["detail"]
 
@@ -185,9 +185,13 @@ def test_advisor_endpoints(client, monkeypatch):
     bad = client.post("/api/localytics/advisor/search", json={"brief": {"mode": "rent"}})
     assert bad.status_code == 400 and bad.json()["error"] == "brief"
     for body in [b"[1]", b"not json"]:
-        response = client.post("/api/localytics/advisor/search", content=body)
+        response = client.post(
+            "/api/localytics/advisor/search", content=body, headers={"Content-Type": "application/json"}
+        )
         assert response.status_code == 400 and response.json() == {"error": "Send a JSON object."}
-    huge = client.post("/api/localytics/advisor/search", content=b" " * 20001)
+    huge = client.post(
+        "/api/localytics/advisor/search", content=b" " * 20001, headers={"Content-Type": "application/json"}
+    )
     assert huge.status_code == 413 and huge.json() == {"error": "Request too large."}
 
 
@@ -330,7 +334,7 @@ def test_air_refresh_errors(client, monkeypatch):
         response = client.post("/api/air/refresh", json=body)
         assert response.status_code == 400 and "Enter a state" in response.json()["detail"]
     for raw in [b"[]", b"{bad"]:
-        assert client.post("/api/air/refresh", content=raw).status_code == 400
+        assert client.post("/api/air/refresh", content=raw, headers={"Content-Type": "application/json"}).status_code == 400
     before = data_store.air_searches()
 
     def failing(*args):
@@ -486,7 +490,7 @@ def site(tmp_path):
     (tmp_path / "assets" / "app.js").write_text("console.log(1)")
     (tmp_path / "assets" / "app.js.gz").write_bytes(gzip.compress(b"console.log(1)"))
     (tmp_path.parent / "secret.txt").write_text("no")
-    return TestClient(main.create_app(static_roots=[tmp_path]))
+    return TestClient(main.create_app(static_roots=[tmp_path]), base_url="http://localhost")
 
 
 def test_static_site(site):
@@ -509,5 +513,25 @@ def test_static_site(site):
 
 
 def test_no_site_when_not_built(tmp_path):
-    response = TestClient(main.create_app(static_roots=[tmp_path / "dist"])).get("/")
+    response = TestClient(main.create_app(static_roots=[tmp_path / "dist"]), base_url="http://localhost").get("/")
     assert response.status_code == 404
+
+
+def test_posts_must_be_json_so_other_sites_cannot_send_them(client, monkeypatch):
+    # A text/plain POST needs no CORS preflight, so any web page could send one. Refuse it.
+    monkeypatch.setenv("DATA_GOV_API_KEY", "test-secret")
+    called = []
+    monkeypatch.setattr(air_client, "fetch_records", lambda *a: called.append(a) or [])
+    body = b'{"state": "Delhi"}'
+    for path in ["/api/air/refresh", "/api/localytics/advisor/chat"]:
+        response = client.post(path, content=body, headers={"Content-Type": "text/plain"})
+        assert response.status_code == 415
+    assert called == []
+
+
+def test_requests_for_other_host_names_are_refused():
+    # DNS rebinding: a page on evil.example resolving to 127.0.0.1 still sends Host: evil.example.
+    response = TestClient(main.app, base_url="http://evil.example").get("/api/health")
+    assert response.status_code == 400
+    assert TestClient(main.app, base_url="http://127.0.0.1:8766").get("/api/health").status_code == 200
+

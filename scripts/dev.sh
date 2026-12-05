@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Local development: start the API on 127.0.0.1:8766, wait until it is healthy, then run the Vite
-# dev server for web/ (which proxies /api/localytics to the API). Ctrl-C stops both.
+# dev server for web/ (which proxies /api to the API). Ctrl-C stops both.
 #   scripts/dev.sh
 #   LOCALYTICS_PYTHON=.venv/bin/python scripts/dev.sh
 # Local development only: this is not a deployment script.

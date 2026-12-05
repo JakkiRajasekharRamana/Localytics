@@ -81,7 +81,8 @@ def test_defaults_run_everything_into_the_repo_folders():
 
 def test_local_files_and_single_steps_parse():
     args = bd.parse_args(["delhi", "--pbf", "a.pbf", "--rents", "b.arff", "--force", "--timeout", "5"])
-    assert (args.step, args.pbf, args.rents, args.force, args.timeout) == ("delhi", Path("a.pbf"), Path("b.arff"), True, 5.0)
+    assert (args.step, args.pbf, args.rents, args.force, args.timeout) == ("delhi", Path("a.pbf").resolve(), Path("b.arff").resolve(), True, 5.0)
+    assert args.pbf.is_absolute()  # the build steps run from the repo root
     assert bd.steps_for("ncr") == ["ncr"]
 
 
@@ -93,7 +94,7 @@ def test_unknown_step_is_rejected(capsys):
 def test_help_points_to_the_data_requirements(capsys):
     with pytest.raises(SystemExit):
         bd.parse_args(["--help"])
-    assert "requirements-data.txt" in capsys.readouterr().out
+    assert "requirements.txt" in capsys.readouterr().out
 
 
 def test_urls_are_the_working_ones():

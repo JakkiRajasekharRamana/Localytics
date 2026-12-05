@@ -109,7 +109,6 @@ The repository ships with all map data built, so nothing needs downloading or pr
 The Delhi and combined Delhi + Gurugram map data rebuild with one command. It downloads the OpenStreetMap extract and the rent listings into `data/raw/`, builds the data, and writes `web/public/data/manifest.json` with every input's source and checksum and every output's checksum:
 
 ```bash
-python -m pip install -r requirements-data.txt
 python scripts/build_data.py                         # download, delhi, ncr
 python scripts/build_data.py --pbf delhi.pbf --rents rents.arff   # use files you already have
 python scripts/build_data.py gurgaon                 # how the Gurugram crawl works (does not crawl)

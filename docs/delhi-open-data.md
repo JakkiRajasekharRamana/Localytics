@@ -64,7 +64,7 @@ To go back to the stricter version (874 Delhi entries), rebuild without `--more`
 The pipeline and the map now live in this repository (`pipeline/`, `web/`), so there is no kit to copy into a separate Flat Finder clone. One command, from the repository root, rebuilds the Delhi and Delhi NCR files in `web/public/data/`:
 
 ```bash
-pip install -r requirements-data.txt      # osmium, shapely, scipy, numpy (pinned)
+pip install -r requirements.txt           # includes osmium, shapely, scipy, numpy
 python scripts/build_data.py              # = download, delhi, ncr
 ```
 

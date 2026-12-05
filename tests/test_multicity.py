@@ -30,7 +30,7 @@ def test_other_city_filters_and_stations(monkeypatch):
         return SimpleNamespace(returncode=0, stdout=json.dumps({"total": 1, "records": [row]}))
 
     monkeypatch.setattr(client.subprocess, "run", run)
-    api = TestClient(app)
+    api = TestClient(app, base_url="http://localhost")
     body = api.post("/api/air/refresh", json={"state": "Maharashtra", "city": "Pune"}).json()
     assert body["counts"] == {"records": 1, "stations": 1, "skipped": 0}
     station = body["stations"][0]

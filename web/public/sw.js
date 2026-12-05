@@ -1,7 +1,7 @@
 // Localytics service worker: installable app, and the map keeps working offline with the data it has seen.
 importScripts('/sw-routes.js');
 
-const VERSION = 'v1';
+const VERSION = 'dev'; // replaced with a content hash by vite.config.js at build time
 const SHELL = `localytics-shell-${VERSION}`;
 const RUNTIME = `localytics-runtime-${VERSION}`;
 const PRECACHE = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];

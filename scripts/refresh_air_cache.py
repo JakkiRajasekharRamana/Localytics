@@ -4,10 +4,10 @@ usage (from the Localytics folder):
     python scripts/refresh_air_cache.py Haryana Gurugram
     python scripts/refresh_air_cache.py Haryana            # every Haryana monitor (slower, a few more pages)
 
-Needs DATA_GOV_API_KEY in Localytics/.env: your own free key from data.gov.in (never paste it in chat or commit it).
+Needs DATA_GOV_API_KEY in .env: your own free key from data.gov.in (never paste it in chat or commit it).
 The readings go into data/areas.sqlite, the same cache the API's POST /api/air/refresh fills. After a Haryana refresh,
-re-run the Flat Finder builder so Gurugram buildings pick up their nearest monitor:
-    PYTHONPATH=../flat-finder-localytics/pipeline python ../flat-finder-localytics/pipeline/build_ncr.py --localytics .
+rebuild the map data so Gurugram buildings pick up their nearest monitor:
+    python scripts/build_data.py ncr
 """
 
 import argparse

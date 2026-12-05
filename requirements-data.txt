@@ -1,6 +1,0 @@
-# Extra packages for the map-data build (python scripts/build_data.py), on top of requirements.txt.
-# pipeline/build_delhi_open.py and pipeline/build_ncr.py import these; the web app and API do not.
-numpy==2.5.3
-osmium==4.3.2
-scipy==1.18.1
-shapely==2.2.0

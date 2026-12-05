@@ -72,8 +72,8 @@ def parse_args(argv=None):
     ap = argparse.ArgumentParser(
         prog="build_data.py",
         description="Rebuild the Delhi and Delhi NCR map data (web/public/data/) with provenance.",
-        epilog="Install the extra data-build dependencies first:\n"
-               "  pip install -r requirements-data.txt   (osmium, shapely, scipy, numpy)\n"
+        epilog="Install the dependencies first:\n"
+               "  pip install -r requirements.txt   (includes osmium, shapely, scipy, numpy)\n"
                "`all` runs download, delhi, ncr. `gurgaon` only prints how Gurugram data is made.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -84,7 +84,12 @@ def parse_args(argv=None):
     ap.add_argument("--raw-dir", type=Path, default=RAW_DIR, help="where downloads go (default: data/raw)")
     ap.add_argument("--out", type=Path, default=DATA_OUT, help="map data folder (default: web/public/data)")
     ap.add_argument("--timeout", type=float, default=DOWNLOAD_TIMEOUT_S, help="network timeout in seconds")
-    return ap.parse_args(argv)
+    args = ap.parse_args(argv)
+    # The build steps run from the repository root, so make every path absolute first.
+    for name in ("pbf", "rents", "raw_dir", "out"):
+        if getattr(args, name) is not None:
+            setattr(args, name, getattr(args, name).resolve())
+    return args
 
 
 def steps_for(step):
@@ -239,7 +244,7 @@ def check_modules():
     missing = [m for m in DATA_MODULES if importlib.util.find_spec(m) is None]
     if missing:
         raise BuildError(f"missing Python packages for the data build: {', '.join(missing)}. "
-                         "Install them with: pip install -r requirements-data.txt")
+                         "Install them with: pip install -r requirements.txt")
 
 
 def run_step(name, cmd, env=None):

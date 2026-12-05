@@ -21,6 +21,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 import air_client
 import data_store
@@ -37,6 +38,10 @@ from transport import search_transport
 from transport_data import source_bounds
 
 MAX_BODY_BYTES = 20000
+# Only answer requests addressed to this machine by name, so a web page cannot reach the API
+# through DNS rebinding. Add names (comma-separated) with LOCALYTICS_ALLOWED_HOSTS, for example
+# the computer's LAN address when running with --host 0.0.0.0.
+LOCAL_HOSTS = ["127.0.0.1", "localhost", "[::1]"]
 DEFAULT_STATIC = ROOT / "web" / "dist"
 # explicit, because the system's mime database differs between machines and a module script with
 # the wrong type fails silently
@@ -122,6 +127,11 @@ async def json_object(request):
         declared = 0
     if declared > MAX_BODY_BYTES:
         return None, (413, "Request too large.")
+    media_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    if media_type != "application/json":
+        # A JSON content type makes browsers ask permission (CORS preflight) before a cross-site
+        # POST, and this API grants none, so other web pages cannot spend the user's API keys.
+        return None, (415, "Send the body as application/json.")
     raw = await request.body()
     if len(raw) > MAX_BODY_BYTES:
         return None, (413, "Request too large.")
@@ -158,6 +168,9 @@ def create_app(static_roots=None):
         description="Neighbourhood scoring, air quality, transport and school data for the map.",
         lifespan=lifespan,
     )
+    extra_hosts = os.environ.get("LOCALYTICS_ALLOWED_HOSTS", "")
+    allowed_hosts = LOCAL_HOSTS + [h.strip() for h in extra_hosts.split(",") if h.strip()]
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts)
 
     @app.middleware("http")
     async def no_store(request, call_next):
@@ -452,7 +465,7 @@ def export_csv(results):
     for r in results:
         label = r["label"]
         # Prevent spreadsheet formulas in user-sourced place labels.
-        label = "'" + label if label.startswith(("=", "+", "-", "@")) else label
+        label = "'" + label if label.startswith(("=", "+", "-", "@", "\t", "\r")) else label
         pm = r["air"]["scoring_value"] if r["air"] else None
         writer.writerow(
             [r["id"], label, r["lat"], r["lon"], r["score"], ",".join(r["missing"])]
@@ -473,7 +486,10 @@ def register_static(app, roots):
         relative = path.lstrip("/") or "index.html"
         found = None
         for root in roots:
-            candidate = (root / relative).resolve()
+            try:
+                candidate = (root / relative).resolve()
+            except (ValueError, OSError):  # e.g. a NUL byte in the path
+                raise HTTPException(404, "Not Found") from None
             # each root is checked on its own: no path can climb out of it
             if candidate.is_file() and candidate.is_relative_to(root):
                 found = candidate

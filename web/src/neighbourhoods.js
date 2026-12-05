@@ -34,7 +34,7 @@ async function request(path, query = '') {
     throw new Error('Localytics data server is unavailable. Start the Localytics data service and try again.');
   }
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || 'Localytics data server is unavailable.');
+  if (!response.ok) throw new Error(data.error || data.detail || 'The Localytics API is not running. Start it with scripts/dev.sh or python -m api.');
   return data;
 }
 
