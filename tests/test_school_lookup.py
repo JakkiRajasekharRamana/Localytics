@@ -1,21 +1,14 @@
-"""Tests for the school lookup. Run from flat-finder-localytics:  <localytics python> -m pytest integration/test_schools.py -q
+"""The map's school lookup (api/schools.py): the pincode's UDISE+ profile and the nearest named schools.
 
-Needs the Localytics checkout next to this folder (the area database and the UDISE+ profile files).
+Needs data/areas.sqlite and the UDISE+ profile files in data/schools/.
 """
-
-import sys
-from pathlib import Path
 
 import pytest
 
-HERE = Path(__file__).resolve().parent
-LOCALYTICS = HERE.parents[1] / "Localytics"
-sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(LOCALYTICS))
+from api import schools
+from config import DATA_DIR
 
-import schools  # noqa: E402
-
-DB = LOCALYTICS / "data" / "areas.sqlite"
+DB = DATA_DIR / "areas.sqlite"
 pytestmark = pytest.mark.skipif(not DB.exists(), reason="needs the Localytics area database")
 
 SHAHDARA = (28.6615, 77.2930)  # pincode 110032
