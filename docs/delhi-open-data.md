@@ -61,27 +61,27 @@ To go back to the stricter version (874 Delhi entries), rebuild without `--more`
 
 ## Rebuild
 
-Needs the Localytics Python environment (`osmium`, `shapely`, `scipy`, `numpy`).
+The pipeline and the map now live in this repository (`pipeline/`, `web/`), so there is no kit to copy into a separate Flat Finder clone. One command, from the repository root, rebuilds the Delhi and Delhi NCR files in `web/public/data/`:
 
 ```bash
-# 1. data (public downloads)
-curl -L -o NewDelhi.osm.pbf https://download.bbbike.org/osm/bbbike/NewDelhi/NewDelhi.osm.pbf
-curl -L -o New-Delhi-Rental-Listings.arff https://openml.org/data/v1/download/22102662/New-Delhi-Rental-Listings.arff
-
-# 2. put the kit into a Flat Finder clone that already has the Localytics integration applied
-cp files/pipeline/*.py ../flat-finder-localytics/pipeline/
-cp files/web/src/* ../flat-finder-localytics/web/src/
-cp files/integration/* ../flat-finder-localytics/integration/
-git -C ../flat-finder-localytics apply "$PWD/delhi-web.patch"
-
-# 3. build, from your Localytics checkout: Delhi first, then the combined NCR file
-.venv/Scripts/python ../flat-finder-localytics/pipeline/build_delhi_open.py --more \
-  --pbf NewDelhi.osm.pbf --rents New-Delhi-Rental-Listings.arff --localytics .
-PYTHONPATH=../flat-finder-localytics/pipeline .venv/Scripts/python \
-  ../flat-finder-localytics/pipeline/build_ncr.py --localytics .
+pip install -r requirements-data.txt      # osmium, shapely, scipy, numpy (pinned)
+python scripts/build_data.py              # = download, delhi, ncr
 ```
 
-`delhi-web.patch` is relative to Flat Finder `f7a4612` with the Localytics integration patch already applied. It makes the app wording and Buy-mode logic per building, defaults to the NCR view, adds the PM2.5 button, replaces the Buy / Rent toggle with a **Show** menu (Buy & rent by default; a budget counts only for the way it was set), moves the match count above Amenities, and widens the neighbourhood panel to Delhi + Gurugram. Gurugram alone behaves as before. Tests: `cd ../flat-finder-localytics/web && npx vitest run --root .. web/src` (39 pass, including `mixed-city.test.js` and the Buy & rent cases). The advisor's Python tests: `cd ../flat-finder-localytics && <localytics python> -m pytest integration/test_advisor.py` (30 pass: engine, parity with the real JS filters, and the chat loop for both Gemini and Claude with fake clients, including overload and quota handling).
+| Step | What it does |
+|---|---|
+| `download` | Fetches the [BBBike NewDelhi extract](https://download.bbbike.org/osm/bbbike/NewDelhi/NewDelhi.osm.pbf) and the rent listings (OpenML 43837, `https://data.openml.org/datasets/0004/43837/dataset_43837.arff`) into `data/raw/` (git-ignored). A file already there is reused when its sha256 matches the last manifest; `--force` downloads it again. The old `openml.org/data/v1/download/22102662/...` link is dead. |
+| `delhi` | `pipeline/build_delhi_open.py --more --pbf ... --rents ... --localytics .` |
+| `ncr` | `PYTHONPATH=pipeline pipeline/build_ncr.py --localytics .` (Delhi plus the committed Gurugram files) |
+| `gurgaon` | Only prints how the Gurugram data is made (Flat Finder crawl, `pipeline/build_city.py`); it never crawls. |
+
+Run one step with `python scripts/build_data.py delhi` (or `download`, `ncr`). If a download fails (a firewall, the site is down), download the file yourself and pass it: `python scripts/build_data.py --pbf ~/Downloads/NewDelhi.osm.pbf --rents ~/Downloads/dataset_43837.arff`. A failing step stops the build and is named in the error.
+
+Every build that runs `delhi` or `ncr` writes `web/public/data/manifest.json`: build time (UTC), git commit (and whether the tree had uncommitted changes), the command, the steps run, and the source, path, size and sha256 of each input (OpenStreetMap extract, rent listings, Delhi boundary, `data/areas.sqlite`, the Gurugram files) and the size and sha256 of each output. The extract changes upstream, so compare checksums with the manifest before comparing counts between two builds.
+
+The step commands pass `--more`; for the stricter version run `python pipeline/build_delhi_open.py` yourself without it, then the `ncr` step.
+
+The map changes that used to ship as `delhi-web.patch` (per-building wording and Buy-mode logic, the NCR default view, the PM2.5 button, the **Show** menu, the Delhi + Gurugram neighbourhood panel) are merged into `web/src/`. Tests: `cd web && npx vitest run` (including `mixed-city.test.js`), `python -m pytest -q pipeline/tests`, and `python -m pytest -q tests/test_build_data.py` for the build command; CI runs them on every push and pull request to `main`.
 
 ## Gurugram on the neighbourhood grid
 
