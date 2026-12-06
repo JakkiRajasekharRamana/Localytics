@@ -15,6 +15,8 @@ Interactive schema: `GET /docs` (Swagger UI) and `GET /openapi.json` while the s
 
 - **Base URL**: `http://127.0.0.1:8766`. All endpoints are under `/api/`.
 - **Dev proxy**: `web/vite.config.js` forwards all of `/api` to the API (dev server and `vite preview`), so every endpoint below works from the Vite dev server.
+- **POST bodies** must be sent as `Content-Type: application/json`; anything else is `415` (`{"detail": ...}` or, under `/api/localytics/`, `{"error": ...}`). This makes browsers send a CORS preflight for cross-site POSTs, which the API never approves, so other web pages cannot use your API keys.
+- **Host names**: requests addressed to anything other than `127.0.0.1`, `localhost` or `[::1]` get `400 Invalid host header` (protection against DNS rebinding). Add names with `LOCALYTICS_ALLOWED_HOSTS` (comma-separated), for example your computer's LAN address when running `python -m api --host 0.0.0.0`.
 - **JSON** responses have `Content-Type: application/json` and `Cache-Control: no-store`.
 - **Errors**. Two shapes, by path family:
   - `/api/localytics/*` (the paths the map already used) keep their original error body: `{"error": "<message>"}`; the advisor endpoints add a code: `{"error": "<code>", "message": "<message>"}`.
@@ -507,3 +509,4 @@ Read from the environment and from `.env` in the repository root (python-dotenv,
 | `ADVISOR_PROVIDER` | `gemini` or `anthropic`, to choose when both keys are set. |
 | `GEMINI_MODEL`, `ADVISOR_MODEL`, `GEMINI_BASE_URL` | Override the chat model or endpoint. |
 | `LOCALYTICS_STATIC` | Folders to serve at `/` (default `web/dist`). |
+| `LOCALYTICS_ALLOWED_HOSTS` | Extra host names the API answers (comma-separated), e.g. a LAN address. |

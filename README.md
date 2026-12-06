@@ -58,6 +58,7 @@ Copy `.env.example` to `.env` in the repository root and fill in what you need. 
 | `GEMINI_API_KEY` or `GOOGLE_API_KEY` | The advisor chat, through Google Gemini. |
 | `ANTHROPIC_API_KEY` | The advisor chat, through Anthropic Claude. |
 | `ADVISOR_PROVIDER` | `gemini` or `anthropic`, when both keys are set. |
+| `LOCALYTICS_ALLOWED_HOSTS` | Extra host names the API answers, such as your computer's LAN address to open the map from a phone with `python -m api --host 0.0.0.0`. By default it answers only `127.0.0.1` and `localhost`. |
 
 Keep `.env` private; it is ignored by git. Government API requests can be slow or fail temporarily; a failed refresh leaves the cached readings in place with their timestamps.
 
