@@ -360,7 +360,7 @@ Response: the `/api/air/stations` object plus `cached`:
  "counts": {"records": 413, "stations": 59, "skipped": 0}, "stations": ["…"], "cached": true}
 ```
 
-`cached` (boolean) is false if the database could not be written; the readings are still returned. A search with no readings returns 200 with zero counts and an empty `stations`. A Delhi or Haryana refresh updates the air snapshot used for area scores.
+`cached` (boolean) is false if the database could not be written; the readings are still returned. A search with no readings returns 200 with zero counts, an empty `stations` and `cached: false`: it is not saved, so it never replaces an earlier cached search. A Delhi or Haryana refresh updates the air snapshot used for area scores.
 
 Errors:
 - `400 {"detail": "Send a JSON object."}` (body not a JSON object), `400 {"detail": "Enter a state, and keep each filter under 100 characters."}`, `413 {"detail": "Request too large."}`.

@@ -347,7 +347,9 @@ def register_api(app):
             records = await run_in_threadpool(air_client.fetch_records, state, city)
         except air_client.FetchError as exc:
             raise HTTPException(502, str(exc)) from None
-        cached = await run_in_threadpool(data_store.cache_air, state, city, records)
+        # An empty answer (often a misspelt city) is not saved: it would replace a good cached
+        # search with nothing and list an empty search in the explorer.
+        cached = bool(records) and await run_in_threadpool(data_store.cache_air, state, city, records)
         fetched = data_store.query_air(state, city)[1] if cached else None
         engine = loaded_engine()
         if cached and engine is not None and state.casefold() in SNAPSHOT_REGIONS:

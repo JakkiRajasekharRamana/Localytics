@@ -324,8 +324,10 @@ def test_air_refresh_of_delhi_updates_the_map(client, monkeypatch):
 def test_air_refresh_no_results(client, monkeypatch):
     monkeypatch.setenv("DATA_GOV_API_KEY", "test-secret")
     monkeypatch.setattr(air_client, "fetch_records", lambda *a: [])
+    before = data_store.air_searches()
     body = client.post("/api/air/refresh", json={"state": "Delhi"}).json()
     assert body["counts"] == {"records": 0, "stations": 0, "skipped": 0} and body["stations"] == []
+    assert body["cached"] is False and data_store.air_searches() == before
 
 
 def test_air_refresh_errors(client, monkeypatch):
